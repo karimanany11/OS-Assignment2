@@ -1,4 +1,4 @@
-CSE233 Operating Systems - Assignment 2
+ Assignment 2
 Karim Shaban Eid 24100428
 
 
