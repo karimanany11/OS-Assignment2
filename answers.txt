@@ -176,6 +176,43 @@ the loader puts it in memory and starts it when we run it.
 4) Makefile
 -----------
 
+The Makefile tells make how to build and run the programs. Each rule
+has a target, the files it needs, and the command under it (the
+command line has to start with a tab).
+
+all: process_creation output_program simple_program
+  It's the first target so it runs when I just type make. It builds
+  the three programs.
+
+process_creation: process_creation.c
+  Runs gcc process_creation.c -o process_creation to make the fork()
+  program.
+
+output_program: file1.c file2.c
+  Compiles file1.c and file2.c and links them into one executable
+  called output_program (the linker example).
+
+simple_program: simple_program.c
+  Compiles simple_program.c into simple_program (used with ldd).
+
+make only rebuilds a program if its .c file changed since the last
+build, because it compares the times of the files.
+
+run: all
+  First builds everything, then runs process_creation, output_program
+  and simple_program, then runs ldd simple_program to show the shared
+  libraries. @sleep 1 waits one second so the child from fork() can
+  print before the next program starts. The @ means make doesn't print
+  the command itself.
+
+clean:
+  Deletes the three executables with rm -f.
+
+.PHONY: all run clean
+  Tells make these are not file names, so they always run even if a
+  file with the same name exists.
+
+So:
 make        compiles all the programs
 make run    runs them and runs ldd on simple_program
 make clean  deletes the compiled files
