@@ -1,7 +1,7 @@
 # OS-Assignment2
 
 ## Description
-OS assignment about process creation with fork(), managing processes from the terminal, and what the linker and loader do. It has the C examples from Lab 5 and a makefile to build them.
+OS assignment 
 
 ## Visuals
 Screenshots of compiling and running every example (all in the `screenshots` folder):
@@ -78,19 +78,9 @@ ldd simple_program
 7. LICENSE -- license text
 8. screenshots -- my screenshots
 
-## Support
-If something doesn't work, open an issue in this repository.
-
-## Contributing
-This is a university assignment, so I'm not taking contributions.
 
 ## Authors and acknowledgment
 Karim Shaban Eid 24100428
 
-Course: CSE233 Operating Systems, Alamein International University.
 
-## License
-This project uses the MIT License, see the [LICENSE](LICENSE) file.
 
-## Project status
-Done.
