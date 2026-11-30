@@ -1,0 +1,186 @@
+CSE233 Operating Systems - Assignment 2
+Karim Shaban Eid 24100428
+
+
+1) Code examples from Lab 5
+---------------------------
+
+Example 1 - fork() (process_creation.c)
+
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        printf("This is the child process. PID: %d\n", getpid());
+    } else if (pid > 0) {
+        printf("This is the parent process. PID: %d\n", getpid());
+    } else {
+        printf("Fork failed!\n");
+    }
+    return 0;
+}
+
+fork() creates a new process that is a copy of the current one. After
+the call we have two processes running the same code, the parent and the
+child. The difference is the value fork() returns:
+  - in the child it returns 0
+  - in the parent it returns the PID of the child (a positive number)
+  - if it fails it returns -1 and no child is made
+So the if statement decides what each process prints. getpid() gives the
+PID of the process that calls it.
+When I ran it I got:
+  This is the parent process. PID: 7533
+  This is the child process. PID: 7535
+The order is not always the same because the scheduler decides which one
+runs first.
+
+
+Example 2 - running a process in the background
+
+sleep 300 &
+jobs
+
+sleep 300 just waits for 300 seconds. The & puts it in the background so
+I can keep using the terminal. jobs shows the background jobs of the
+shell, for example: [1]+ Running  sleep 300 &
+
+
+Example 3 - stopping a process
+
+ps aux | grep sleep
+kill <PID>
+ps aux | grep sleep
+
+ps aux shows all running processes and grep sleep keeps only the lines
+with "sleep" so I can see its PID. kill <PID> sends SIGTERM to the
+process so it ends. When I run ps aux | grep sleep again the sleep
+process is not there anymore (only the grep line shows).
+My sleep had PID 7543 so I used kill 7543.
+
+
+Example 4 - pausing and resuming
+
+kill -STOP <PID>
+kill -CONT <PID>
+
+kill -STOP sends SIGSTOP, the process is paused (state T in ps) but it is
+still there with the same PID. kill -CONT sends SIGCONT and it continues
+from where it stopped.
+I tried it on sleep (PID 7565), after kill -STOP jobs showed Stopped and
+after kill -CONT it showed Running again.
+
+
+Example 5 - linker (file1.c and file2.c)
+
+file1.c:
+#include <stdio.h>
+
+void hello() {
+    printf("Hello from file1!\n");
+}
+
+file2.c:
+void hello();
+
+int main() {
+    hello();
+    return 0;
+}
+
+file1.c has the code of hello(). file2.c only has the declaration and
+calls it in main. Each file gets compiled to an object file on its own,
+then the linker puts them together in one program and connects the call
+in file2 to the function in file1.
+
+gcc file1.c file2.c -o output_program
+./output_program
+Output: Hello from file1!
+
+For the task (modify a file and recompile):
+- I changed the message in file1.c to "Hello from file1 (modified)!" and
+  recompiled, the new message was printed even though file2.c didn't
+  change.
+- I tried compiling file2.c alone (gcc file2.c -o output_program) and it
+  gave a linker error: undefined reference to `hello'
+  because hello() is not defined anywhere.
+
+
+Example 6 - loader (simple_program.c and ldd)
+
+#include <stdio.h>
+
+int main() {
+    printf("This is a simple program.\n");
+    return 0;
+}
+
+gcc simple_program.c -o simple_program
+./simple_program
+ldd simple_program
+
+ldd output:
+  linux-vdso.so.1 (0x00007ea139809000)
+  libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007ea1395c9000)
+  /lib64/ld-linux-x86-64.so.2 (0x00007ea13980b000)
+
+The shared libraries that get loaded when it runs:
+  - libc.so.6 : the C standard library, printf is in it
+  - ld-linux-x86-64.so.2 : the dynamic loader, it loads libc into memory
+  - linux-vdso.so.1 : a small library the kernel adds to every process
+    to make some system calls faster, it's not a real file
+The addresses change every time I run it (because of ASLR).
+
+
+2) Job of the linker
+--------------------
+
+The linker runs after the compiler. It takes the object files (.o) and
+the libraries and makes one executable from them.
+What it does:
+  - Symbol resolution: it matches every function/variable that is used in
+    a file with where it is defined (like hello() in file2 with file1).
+    If it can't find it we get "undefined reference", and if it is
+    defined twice we get "multiple definition".
+  - Relocation: it puts the code and data of all the files together and
+    gives every function and variable its final address.
+  - Libraries: with static linking it copies the library code into the
+    program. With dynamic linking it only writes which .so files are
+    needed so they get loaded when the program runs.
+  - It outputs the final executable (ELF file on Linux).
+gcc calls the linker (ld) by itself when we write
+gcc file1.c file2.c -o output_program
+
+
+3) Job of the loader
+--------------------
+
+The loader is the part of the OS that takes the executable from the disk
+and gets it ready to run:
+  - reads the header of the file to know its sections
+  - makes the address space of the process and copies the code and data
+    into memory
+  - loads the shared libraries it needs, like libc.so.6. On Linux this
+    is done by ld-linux-x86-64.so.2 (we saw it in the ldd output)
+  - sets up the stack with argc, argv and the environment variables
+  - jumps to the entry point so the program starts and main() runs
+When I type ./simple_program the shell does fork() then exec(), and the
+kernel with ld-linux loads the program.
+
+Difference in short: the linker builds the executable before it runs,
+the loader puts it in memory and starts it when we run it.
+
+
+4) Makefile
+-----------
+
+make        compiles all the programs
+make run    runs them and runs ldd on simple_program
+make clean  deletes the compiled files
+
+5) Screenshots
+--------------
+
+The screenshots are in the screenshots folder.
